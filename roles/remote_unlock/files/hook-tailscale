@@ -1,0 +1,13 @@
+#!/bin/sh
+# initramfs-tools hook (remote_unlock): tailscaled and the unlock node's state.
+PREREQ="dropbear"
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+copy_exec /usr/sbin/tailscaled
+mkdir -p "${DESTDIR}/etc/tailscale" "${DESTDIR}/etc/ssl/certs"
+cp /etc/tailscale-initramfs/tailscaled.state "${DESTDIR}/etc/tailscale/tailscaled.state"
+chmod 0600 "${DESTDIR}/etc/tailscale/tailscaled.state"
+cp /etc/ssl/certs/ca-certificates.crt "${DESTDIR}/etc/ssl/certs/"

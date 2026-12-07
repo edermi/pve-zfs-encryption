@@ -8,3 +8,15 @@ remote_unlock_bridge: vmbr0
 # Keys allowed to reach the unlock prompt. By default the role mirrors
 # whatever may log into the host as root.
 remote_unlock_authorized_keys_file: /root/.ssh/authorized_keys
+
+# ip=dhcp instead of the bridge's static address: every NIC is tried and the
+# first one with a lease wins. For a node that travels or has more than one
+# port; give it a DHCP reservation at home to keep the LAN address.
+remote_unlock_dhcp: false
+
+# Also reach the unlock prompt over Tailscale: tailscaled (userspace
+# networking) starts in the initramfs with a node identity of its own,
+# provisioned once by hand into /etc/tailscale-initramfs/tailscaled.state
+# (README). That state sits unencrypted on the ESP: tag the node so it
+# reaches nothing.
+remote_unlock_tailscale: false

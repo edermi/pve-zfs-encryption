@@ -54,14 +54,15 @@
     label: "{{ item.path | basename }}"
   notify: Rebuild initramfs
 
-- name: Build the ip= kernel parameter from the bridge
+- name: Build the ip= kernel parameter from the bridge (or DHCP on every NIC)
   vars:
     remote_unlock_br: "{{ ansible_facts[remote_unlock_bridge] }}"
     remote_unlock_nic: "{{ remote_unlock_br.interfaces | reject('match', '^(tap|veth|fwpr|fwln)') | first }}"
   ansible.builtin.set_fact:
     remote_unlock_ip: >-
-      ip={{ remote_unlock_br.ipv4.address }}::{{ ansible_facts.default_ipv4.gateway }}:{{ remote_unlock_br.ipv4.netmask
-      }}:{{ ansible_facts.hostname }}:{{ remote_unlock_nic }}:off
+      {{ 'ip=dhcp' if remote_unlock_dhcp else
+      'ip=' ~ remote_unlock_br.ipv4.address ~ '::' ~ ansible_facts.default_ipv4.gateway ~ ':' ~ remote_unlock_br.ipv4.netmask
+      ~ ':' ~ ansible_facts.hostname ~ ':' ~ remote_unlock_nic ~ ':off' }}
 
 # Both bootloaders get it; the one that isn't in use ignores its file.
 - name: Read the kernel command lines
@@ -94,3 +95,33 @@
     line: GRUB_CMDLINE_LINUX="{{ (current.split() | reject('match', '^ip=') | list + [remote_unlock_ip]) | join(' ') }}"
   when: remote_unlock_cmdlines.results[1].content is defined
   notify: Refresh boot partitions
+
+# Tailscale in the initramfs (remote_unlock_tailscale). The node identity is
+# provisioned by hand once (README); without it there is nothing to start.
+- name: Tailscale unlock
+  when: remote_unlock_tailscale
+  block:
+    - name: Find the unlock node's state
+      ansible.builtin.stat:
+        path: "/etc/tailscale-initramfs/tailscaled.state"
+      register: remote_unlock_ts_state
+
+    - name: Refuse to go on without it
+      ansible.builtin.assert:
+        that: remote_unlock_ts_state.stat.exists
+        fail_msg: "No /etc/tailscale-initramfs/tailscaled.state: provision the unlock node first (README, Tailscale)"
+        quiet: true
+
+    - name: Initramfs hook, start and stop scripts for tailscaled
+      ansible.builtin.copy:
+        src: "{{ item.src }}"
+        dest: "/etc/initramfs-tools/{{ item.dest }}/tailscale"
+        mode: "0755"
+      loop:
+        - { src: hook-tailscale, dest: hooks }
+        - { src: premount-tailscale, dest: scripts/init-premount }
+        - { src: bottom-tailscale, dest: scripts/init-bottom }
+      loop_control:
+        label: "{{ item.dest }}"
+      notify: Rebuild initramfs
+

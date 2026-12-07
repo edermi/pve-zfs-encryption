@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stop the initramfs tailscaled before the real root takes over.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in prereqs) prereqs; exit 0 ;; esac
+
+[ -e /run/tailscaled.pid ] || exit 0
+kill -TERM "$(cat /run/tailscaled.pid)" 2>/dev/null
