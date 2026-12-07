@@ -88,7 +88,7 @@ reusable, not ephemeral), through a second tailscaled next to the host's
 own, then run the role:
 
 ```bash
-mkdir -m 700 -p /etc/tailscale-initramfs && tailscaled --tun=userspace-networking --state=/etc/tailscale-initramfs/tailscaled.state --statedir=/etc/tailscale-initramfs --socket=/run/ts-unlock.sock --port=41642 >/dev/null 2>&1 & sleep 3; tailscale --socket=/run/ts-unlock.sock up --auth-key=TSKEY --hostname="$(hostname)-unlock"; kill $!
+mkdir -m 700 -p /etc/tailscale-initramfs; tailscaled --tun=userspace-networking --state=/etc/tailscale-initramfs/tailscaled.state --statedir=/etc/tailscale-initramfs --socket=/run/ts-unlock.sock --port=41642 >/dev/null 2>&1 & sleep 3; tailscale --socket=/run/ts-unlock.sock up --auth-key=TSKEY --hostname="$(hostname)-unlock"; kill $!
 ```
 
 Don't run `tailscale down` on that socket: it would store "not running" in
