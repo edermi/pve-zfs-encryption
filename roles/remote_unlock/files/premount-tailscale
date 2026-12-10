@@ -17,6 +17,9 @@ run_tailscaled() {
         sleep 1
         i=$((i + 1))
     done
+    # Userspace networking hands inbound connections to 127.0.0.1, and the
+    # initramfs leaves lo down (ipconfig only sets up the boot NIC).
+    ip link set lo up
     mkdir -p /run/tailscale /var/lib/tailscale
     cp /etc/tailscale/tailscaled.state /run/tailscale/tailscaled.state
     exec /usr/sbin/tailscaled --tun=userspace-networking --no-logs-no-support \
